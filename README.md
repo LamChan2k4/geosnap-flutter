@@ -6,8 +6,6 @@
 
 **GeoSnap** là ứng dụng di động đa nền tảng được xây dựng bằng **Flutter**, hỗ trợ người dùng chụp ảnh, định vị tọa độ GPS, phân loại nhanh 6 loại đá địa chất phổ biến ngay trên thiết bị (*Offline*) và đồng bộ dữ liệu khảo sát lên hệ thống đám mây **Supabase**.
 
----
-
 ## 🎯 Mục tiêu & Bài toán Di động Giải quyết
 
 Trong quá trình khảo sát thực địa, việc ghi chép thủ công vị trí lấy mẫu, hình ảnh và nhận diện sơ bộ mẫu vật thường rời rạc và phụ thuộc vào kết nối Internet. **GeoSnap** giải quyết bài toán này thông qua quy trình khép kín trên thiết bị di động:
@@ -18,16 +16,59 @@ Trong quá trình khảo sát thực địa, việc ghi chép thủ công vị t
 
 ---
 
+## 🔄 Luồng Hoạt động của Ứng dụng (Application Workflow)
+
+Dưới đây là quy trình xử lý khép kín từ lúc người dùng mở ứng dụng đến khi dữ liệu khảo sát được lưu trữ và trực quan hóa trên bản đồ:
+
+```text
+[1. Khởi chạy App (main.dart)]
+       │
+       ├──► Khởi tạo Supabase SDK & Nạp mô hình TFLite vào bộ nhớ (MLService)
+       │
+       ▼
+[2. Màn hình Khảo sát AI (ScanScreen)]
+       │
+       ├──► Người dùng chọn "Chụp ảnh" (Camera) hoặc "Thư viện" (ImagePicker)
+       │
+       ▼
+[3. Xử lý Song song & Bất đồng bộ (Async Pipeline)]
+       ├───┬──► [Luồng A: Định vị GPS (GpsService)]
+       │   │     • Kiểm tra quyền & trạng thái GPS thiết bị
+       │   │     • Lấy tọa độ hiện tại (có cơ chế dự phòng getLastKnownPosition)
+       │   │
+       │   └──► [Luồng B: Suy luận AI Ngoại tuyến (MLService)]
+       │         • Giải mã ảnh -> Resize 224x224 -> Chuẩn hóa Tensor [0.0, 1.0]
+       │         • Chạy TFLite Interpreter -> Trích xuất Top-3 xác suất
+       │         • Đánh giá độ bất định (Top-1 < 70% hoặc chênh lệch < 15%)
+       │
+       ▼
+[4. Cập nhật Giao diện & Đồng bộ Đám mây (SupabaseService)]
+       ├──► Hiển thị ngay kết quả Top-3 & Cảnh báo Lab (nếu có) lên UI
+       ├──► Upload file ảnh lên Supabase Storage (Bucket: rock-images)
+       └──► Lưu bản ghi JSON (Nhãn, Xác suất, GPS, Link ảnh) vào PostgreSQL
+       │
+       ▼
+[5. Trực quan hóa Không gian (MapScreen)]
+       └──► Chuyển tab "Bản đồ & Mẫu" -> Truy vấn PostgreSQL -> Vẽ Marker lên FlutterMap
+```
+
+### Chi tiết các giai đoạn xử lý:
+* **Giai đoạn 1 — Khởi tạo & Cấp phát tài nguyên:** Khi ứng dụng khởi động, `Supabase.initialize()` thiết lập kết nối backend và `MLService` nạp sẵn tệp `rock_model.tflite` cùng danh sách nhãn `labels.txt` để sẵn sàng suy luận tức thì.
+* **Giai đoạn 2 — Thu nhận đầu vào đa phương tiện:** Trên tab **Khảo sát AI**, người dùng tương tác với `ImagePicker` để chụp ảnh mẫu đá ngoài thực địa hoặc chọn ảnh có sẵn từ bộ nhớ máy.
+* **Giai đoạn 3 — Xử lý phần cứng & Suy luận tại biên:** Ứng dụng kích hoạt trạng thái tải (`isLoading = true`), đồng thời gọi dịch vụ định vị lấy tọa độ `(latitude, longitude)` và đưa ảnh qua bộ tiền xử lý RGB để chạy suy luận trên CPU/GPU điện thoại.
+* **Giai đoạn 4 — Phản hồi UI & Đồng bộ Cloud:** Kết quả phân loại được render ngay lập tức qua các thanh tiến trình phần trăm. Song song đó, `SupabaseService` đẩy ảnh lên Storage, nhận về `publicUrl` và chèn một dòng dữ liệu mới vào bảng `rock_samples`.
+* **Giai đoạn 5 — Tra cứu & Bản đồ thực địa:** Tại tab **Bản đồ & Mẫu**, ứng dụng tải danh sách các mẫu đã lưu, hiển thị vị trí từng mẫu bằng ghim tọa độ trên bản đồ số và cho phép xem lại chi tiết lịch sử khảo sát.
+
+---
+
 ## ✨ Các Chức năng Chính của Ứng dụng
 
-* **Quản lý điều hướng đa màn hình (Bottom Navigation):** Chuyển đổi mượt mà giữa màn hình **Quét & Nhận diện mẫu** và màn hình **Bản đồ & Lịch sử khảo sát**.
+* **Quản lý điều hướng đa màn hình (Bottom Navigation):** Chuyển đổi mượt mà giữa màn hình **Khảo sát AI** và màn hình **Bản đồ & Mẫu**.
 * **Tích hợp Camera & Thư viện ảnh (`image_picker`):** Cho phép chụp ảnh trực tiếp ngoài thực địa hoặc chọn ảnh có sẵn, tự động nén và chuẩn hóa kích thước ảnh trước khi xử lý.
-* **Định vị GPS & Gắn thẻ địa lý (`geolocator`):** Xử lý luồng xin quyền truy cập vị trí (`LocationPermission`), kiểm tra trạng thái bật/tắt dịch vụ GPS của thiết bị và lấy tọa độ chính xác (`Latitude`, `Longitude`).
+* **Định vị GPS & Gắn thẻ địa lý (`geolocator`):** Xử lý luồng xin quyền truy cập vị trí (`LocationPermission`), kiểm tra trạng thái bật/tắt dịch vụ GPS của thiết bị và lấy tọa độ chính xác kèm cơ chế dự phòng vị trí gần nhất khi tín hiệu yếu.
 * **Suy luận ngoại tuyến & Cảnh báo bất định (`tflite_flutter`):** Chạy suy luận trên luồng xử lý cục bộ, trích xuất Top-3 kết quả có xác suất cao nhất và tự động hiển thị cảnh báo trực quan trên UI nếu độ tự tin thấp hoặc độ chênh lệch Top-1/Top-2 quá nhỏ.
 * **Đồng bộ đám mây bất đồng bộ (`supabase_flutter`):** Thực hiện chuỗi tác vụ bất đồng bộ (`async/await`): tải tệp ảnh lên **Supabase Storage** $\rightarrow$ lấy đường dẫn công khai $\rightarrow$ ghi bản ghi siêu dữ liệu vào **PostgreSQL**.
 * **Bản đồ tương tác & Danh sách khảo sát (`flutter_map`):** Hiển thị các ghim tọa độ (Markers) tương ứng với từng loại đá đã thu thập trên bản đồ số và xem lại chi tiết lịch sử khảo sát.
-
----
 
 ## 🏗️ Kiến trúc Ứng dụng & Tổ chức Mã nguồn
 
@@ -42,7 +83,7 @@ lib/
 │   │   └── rock_sample.dart       # Lớp đối tượng RockSample, chuyển đổi dữ liệu JSON <-> Dart Object
 │   └── services/
 │       ├── ml_service.dart        # Dịch vụ nạp model .tflite, tiền xử lý ma trận pixel RGB & chạy suy luận
-│       ├── location_service.dart  # Dịch vụ quản lý quyền và truy xuất tọa độ GPS thiết bị
+│       ├── gps_service.dart       # Dịch vụ quản lý quyền và truy xuất tọa độ GPS thiết bị
 │       └── supabase_service.dart  # Dịch vụ giao tiếp API: Upload ảnh Storage & truy vấn PostgreSQL
 ├── presentation/
 │   ├── screens/
@@ -53,8 +94,6 @@ lib/
 └── main.dart                      # Điểm khởi chạy ứng dụng, khởi tạo WidgetsFlutterBinding & Supabase SDK
 ```
 
----
-
 ## 🛠️ Công nghệ & Thư viện Flutter Sử dụng
 
 | Nhóm chức năng | Thư viện / Package | Vai trò trong ứng dụng |
@@ -64,8 +103,6 @@ lib/
 | **Xử lý Ảnh & Suy luận** | `image`, `tflite_flutter` | Giải mã ảnh, thay đổi kích thước (`224x224`), chuẩn hóa tensor RGB và chạy mô hình ngoại tuyến. |
 | **Backend & Cloud** | `supabase_flutter` | Xác thực kết nối, lưu trữ tệp hình ảnh (Storage) và cơ sở dữ liệu quan hệ (PostgreSQL). |
 | **Bản đồ & Không gian** | `flutter_map`, `latlong2` | Hiển thị bản đồ số dạng tile và đánh dấu tọa độ các mẫu vật thực địa. |
-
----
 
 ## ⚙️ Thông số Tích hợp Mô hình Ngoại tuyến (`ml_service.dart`)
 
@@ -87,8 +124,6 @@ lib/
     * `Granite`: Precision **71%** | Recall **95%** | F1-score **0.81**
     * `Basalt`: Precision **70%** | Recall **74%** | F1-score **0.72**
 
----
-
 ## 🚀 Hướng dẫn Cài đặt & Triển khai
 
 ### 1. Yêu cầu môi trường phát triển
@@ -104,7 +139,7 @@ lib/
 ```sql
 CREATE TABLE public.rock_samples (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    predicted_label TEXT NOT NULL,
+    rock_type TEXT NOT NULL,
     confidence DOUBLE PRECISION NOT NULL,
     top3_predictions JSONB,
     needs_lab_review BOOLEAN DEFAULT FALSE,
@@ -135,7 +170,7 @@ FOR ALL USING (true) WITH CHECK (true);
 ```bash
 # 1. Tải mã nguồn về máy
 git clone https://github.com/LamChan2k4/geosnap-flutter.git
-cd geosnap_ai
+cd geosnap-flutter
 
 # 2. Cài đặt các gói thư viện trong pubspec.yaml
 flutter pub get
@@ -145,8 +180,6 @@ flutter pub get
 # 4. Biên dịch và chạy ứng dụng
 flutter run
 ```
-
----
 
 ## 📌 Hướng Phát triển Nâng cao cho Phiên bản Tiếp theo
 
