@@ -1,0 +1,44 @@
+{
+  "Basalt": {
+    "vn_name": "Đá Bazan (Đá phun trào)",
+    "hardness": "6.0 - 6.5 (Thang Mohs)",
+    "composition": "Plagioclase, Pyroxene, Olivine",
+    "formation": "Đá magma phun trào hình thành từ dung nham nguội nhanh trên bề mặt.",
+    "distribution": "Tây Nguyên (Đắk Lắk, Gia Lai), Đồng Nai, Quảng Ngãi (Lý Sơn)."
+  },
+  "Granite": {
+    "vn_name": "Đá Granite (Đá hoa cương)",
+    "hardness": "6.0 - 7.0 (Thang Mohs)",
+    "composition": "Thạch anh (Quartz), Fenspat, Mica",
+    "formation": "Đá magma xâm nhập kết tinh chậm sâu trong vỏ Trái Đất, hạt thô rõ.",
+    "distribution": "Hoàng Liên Sơn, dãy Trường Sơn, Bình Định, Phú Yên, Khánh Hòa."
+  },
+  "Limestone": {
+    "vn_name": "Đá Vôi (Trầm tích hóa học/sinh vật)",
+    "hardness": "3.0 - 4.0 (Thang Mohs - sủi bọt với HCl)",
+    "composition": "Canxit (CaCO3), Dolomit",
+    "formation": "Tích tụ từ vỏ sinh vật biển và kết tủa canxi cacbonat.",
+    "distribution": "Vịnh Hạ Long, Ninh Bình, Hà Giang, Sơn La, Quảng Bình."
+  },
+  "Sandstone": {
+    "vn_name": "Đá Sa Thạch (Trầm tích cơ học)",
+    "hardness": "6.0 - 7.0 (Thang Mohs)",
+    "composition": "Hạt cát thạch anh, fenspat gắn kết bởi xi măng silic/oxit sắt",
+    "formation": "Gắn kết từ các tầng cát bồi tụ ở lòng sông, bờ biển cổ.",
+    "distribution": "Quảng Ninh, Lạng Sơn, vùng trũng Nông Sơn (Quảng Nam)."
+  },
+  "Quartzite": {
+    "vn_name": "Đá Quarzit (Đá biến chất)",
+    "hardness": "7.0 (Thang Mohs - rất cứng, rạch được kính)",
+    "composition": "Trên 80% Thạch anh (SiO2) tái kết tinh",
+    "formation": "Biến chất nhiệt/khu vực từ đá sa thạch giàu thạch anh.",
+    "distribution": "Lào Cai, Yên Bái, Thanh Hóa, Nghệ An."
+  },
+  "Coal": {
+    "vn_name": "Than Đá (Trầm tích hữu cơ)",
+    "hardness": "1.5 - 2.5 (Thang Mohs - nhẹ, dễ vỡ, màu đen)",
+    "composition": "Cacbon hữu cơ, chất bốc, khoáng vật sét",
+    "formation": "Chôn vùi và cacbon hóa xác thực vật cổ đại trong điều kiện yếm khí.",
+    "distribution": "Bể than Quảng Ninh (Hòn Gai, Cẩm Phả, Uông Bí), Thái Nguyên."
+  }
+}

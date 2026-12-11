@@ -1,0 +1,6 @@
+Basalt
+Coal
+Granite
+Limestone
+Quartzite
+Sandstone
