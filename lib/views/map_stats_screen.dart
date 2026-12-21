@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../viewmodels/sample_viewmodel.dart';
+import 'sample_detail_screen.dart';
 
 class MapStatsScreen extends StatefulWidget {
   const MapStatsScreen({super.key});
@@ -88,6 +89,14 @@ class _MapStatsScreenState extends State<MapStatsScreen> {
                 return Card(
                   margin: const EdgeInsets.only(bottom: 10),
                   child: ListTile(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => SampleDetailScreen(sample: sample),
+                        ),
+                      );
+                    },
                     leading: ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       child: imageUrl != null && imageUrl.isNotEmpty
