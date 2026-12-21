@@ -12,9 +12,9 @@ class ScanScreen extends StatelessWidget {
     final pickedFile = await picker.pickImage(source: source, imageQuality: 85);
     if (pickedFile == null || !context.mounted) return;
 
-    await context
-        .read<SampleViewModel>()
-        .analyzeAndSyncSample(File(pickedFile.path));
+    await context.read<SampleViewModel>().analyzeAndSyncSample(
+      File(pickedFile.path),
+    );
   }
 
   @override

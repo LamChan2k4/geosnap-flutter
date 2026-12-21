@@ -21,7 +21,9 @@ class MlService {
         .where((e) => e.isNotEmpty)
         .toList();
 
-    final rawJson = await rootBundle.loadString('assets/data/rock_knowledge.json');
+    final rawJson = await rootBundle.loadString(
+      'assets/data/rock_knowledge.json',
+    );
     final Map<String, dynamic> decoded = jsonDecode(rawJson);
     _knowledgeBase = decoded.map(
       (key, val) => MapEntry(key, RockInfo.fromJson(key, val)),
@@ -36,23 +38,27 @@ class MlService {
   /// - Duyệt từng pixel (y từ 0..223, x từ 0..223), lấy kênh R, G, B
   /// - Chuẩn hóa giá trị pixel về [0.0, 1.0] (hoặc [-1.0, 1.0] tùy lúc bạn train Python)
   Float32List preprocessImage(img.Image decodedImage) {
-    
-    const size =AppConstants.modelInputSize;
+    const size = AppConstants.modelInputSize;
     final input = Float32List(1 * size * size * 3);
     int idx = 0;
-    final resized=img.copyResize(decodedImage, width: AppConstants.modelInputSize, height: AppConstants.modelInputSize);
-    
+    final resized = img.copyResize(
+      decodedImage,
+      width: AppConstants.modelInputSize,
+      height: AppConstants.modelInputSize,
+    );
+
     for (int y = 0; y < size; y++) {
       for (int x = 0; x < size; x++) {
-        final pixel=resized.getPixel(x, y);
-        double newR=pixel.r / 255.0;
-        double newG=pixel.g / 255.0;
-        double newB=pixel.b / 255.0;
-        input[idx++] =newR;
-        input[idx++] =newG;
-        input[idx++] =newB;
+        final pixel = resized.getPixel(x, y);
+        double newR = pixel.r / 255.0;
+        double newG = pixel.g / 255.0;
+        double newB = pixel.b / 255.0;
+        input[idx++] = newR;
+        input[idx++] = newG;
+        input[idx++] = newB;
       }
     }
+
     ///throw UnimplementedError();
     return input;
   }
@@ -61,7 +67,9 @@ class MlService {
   Future<List<PredictionItem>> classifyImage(File imageFile) async {
     // 1. Guard clause: Chặn lỗi sớm nếu model chưa sẵn sàng
     if (_interpreter == null || _labels.isEmpty) {
-      throw StateError('MLService chưa được khởi tạo model hoặc danh sách nhãn.');
+      throw StateError(
+        'MLService chưa được khởi tạo model hoặc danh sách nhãn.',
+      );
     }
 
     // 2. Đọc file từ bộ nhớ và giải mã thành đối tượng ảnh
@@ -93,10 +101,7 @@ class MlService {
 
     for (int i = 0; i < _labels.length; i++) {
       predictions.add(
-        PredictionItem(
-          label: _labels[i],
-          confidence: probabilities[i],
-        ),
+        PredictionItem(label: _labels[i], confidence: probabilities[i]),
       );
     }
 
@@ -109,7 +114,9 @@ class MlService {
     if (topPredictions.isEmpty) return true;
 
     final double top1 = topPredictions[0].confidence;
-    final double top2 = topPredictions.length >= 2 ? topPredictions[1].confidence : 0.0;
+    final double top2 = topPredictions.length >= 2
+        ? topPredictions[1].confidence
+        : 0.0;
 
     final bool isLowConfidence = top1 < AppConstants.uncertaintyThreshold;
     final bool isAmbiguousMargin = (top1 - top2) < 0.15;

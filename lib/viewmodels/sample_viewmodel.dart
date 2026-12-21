@@ -15,9 +15,9 @@ class SampleViewModel extends ChangeNotifier {
     required MlService mlService,
     required GpsService gpsService,
     required SupabaseService supabaseService,
-  })  : _mlService = mlService,
-        _gpsService = gpsService,
-        _supabaseService = supabaseService;
+  }) : _mlService = mlService,
+       _gpsService = gpsService,
+       _supabaseService = supabaseService;
 
   // Các biến trạng thái để UI lắng nghe
   bool _isProcessing = false;

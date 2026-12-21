@@ -14,7 +14,9 @@ class SupabaseService {
     final String fileName = '${DateTime.now().millisecondsSinceEpoch}.$fileExt';
     final String storagePath = 'field_samples/$fileName';
 
-    await _client.storage.from(_bucketName).upload(
+    await _client.storage
+        .from(_bucketName)
+        .upload(
           storagePath,
           imageFile,
           fileOptions: const FileOptions(cacheControl: '3600', upsert: false),

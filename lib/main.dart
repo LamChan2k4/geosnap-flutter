@@ -18,7 +18,8 @@ Future<void> main() async {
   );
 
   final mlService = MlService();
-  await mlService.init(); // Đổi thành tên hàm init trong ml_service.dart nếu khác
+  await mlService
+      .init(); // Đổi thành tên hàm init trong ml_service.dart nếu khác
 
   runApp(
     MultiProvider(
@@ -44,10 +45,7 @@ class GeoSnapApp extends StatelessWidget {
     return MaterialApp(
       title: 'GeoSnap AI',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorSchemeSeed: Colors.teal,
-        useMaterial3: true,
-      ),
+      theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
       home: const HomeShell(),
     );
   }

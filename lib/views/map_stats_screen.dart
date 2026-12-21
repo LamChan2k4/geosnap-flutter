@@ -22,8 +22,9 @@ class _MapStatsScreenState extends State<MapStatsScreen> {
   Widget build(BuildContext context) {
     final vm = context.watch<SampleViewModel>();
     final samples = vm.savedSamples;
-    final labReviewCount =
-        samples.where((s) => s['needs_lab_review'] == true).length;
+    final labReviewCount = samples
+        .where((s) => s['needs_lab_review'] == true)
+        .length;
 
     return Scaffold(
       appBar: AppBar(
@@ -109,7 +110,10 @@ class _MapStatsScreenState extends State<MapStatsScreen> {
                         ? const Chip(
                             label: Text(
                               'Lab',
-                              style: TextStyle(color: Colors.white, fontSize: 12),
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                              ),
                             ),
                             backgroundColor: Colors.red,
                           )
