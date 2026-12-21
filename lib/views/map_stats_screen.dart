@@ -42,7 +42,6 @@ class _MapStatsScreenState extends State<MapStatsScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            // Thẻ tổng quan số liệu
             Row(
               children: [
                 Expanded(
@@ -68,7 +67,6 @@ class _MapStatsScreenState extends State<MapStatsScreen> {
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-
             if (samples.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
@@ -78,11 +76,13 @@ class _MapStatsScreenState extends State<MapStatsScreen> {
               )
             else
               ...samples.map((sample) {
-                final rockType = sample['rock_type'] ?? 'Unknown';
-                final conf = ((sample['confidence'] ?? 0.0) * 100)
+                final rockType = (sample['rock_type'] ?? 'Unknown').toString();
+                final conf = (((sample['confidence'] ?? 0.0) as num) * 100)
                     .toStringAsFixed(1);
-                final lat = (sample['latitude'] ?? 0.0).toStringAsFixed(5);
-                final lng = (sample['longitude'] ?? 0.0).toStringAsFixed(5);
+                final lat = ((sample['latitude'] ?? 0.0) as num)
+                    .toStringAsFixed(5);
+                final lng = ((sample['longitude'] ?? 0.0) as num)
+                    .toStringAsFixed(5);
                 final needsReview = sample['needs_lab_review'] == true;
                 final imageUrl = sample['image_url'] as String?;
 

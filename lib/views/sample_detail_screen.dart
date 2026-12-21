@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../data/models/rock_sample.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SampleDetailScreen extends StatefulWidget {
-  final RockSample sample;
+  final Map<String, dynamic> sample;
 
   const SampleDetailScreen({super.key, required this.sample});
 
@@ -14,6 +14,16 @@ class _SampleDetailScreenState extends State<SampleDetailScreen> {
   final _formKey = GlobalKey<FormState>();
   final _noteController = TextEditingController();
   final List<String> _savedNotes = [];
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final oldNote = (widget.sample['notes'] ?? '').toString().trim();
+    if (oldNote.isNotEmpty) {
+      _savedNotes.add(oldNote);
+    }
+  }
 
   @override
   void dispose() {
@@ -21,40 +31,75 @@ class _SampleDetailScreenState extends State<SampleDetailScreen> {
     super.dispose();
   }
 
-  void _saveNote() {
-    if (_formKey.currentState!.validate()) {
-      final note = _noteController.text.trim();
+  Future<void> _saveNote() async {
+    if (!_formKey.currentState!.validate() || _isSaving) return;
+
+    final note = _noteController.text.trim();
+    final sampleId = widget.sample['id'];
+
+    if (sampleId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Không tìm thấy ID mẫu để lưu ghi chú.')),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    try {
+      await Supabase.instance.client
+          .from('rock_samples')
+          .update({'notes': note})
+          .eq('id', sampleId);
+
+      if (!mounted) return;
       setState(() {
-        _savedNotes.insert(0, note);
+        widget.sample['notes'] = note;
+        _savedNotes
+          ..clear()
+          ..add(note);
         _noteController.clear();
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Đã lưu ghi chú thực địa.'),
+          content: Text('Đã lưu ghi chú lên Supabase.'),
           behavior: SnackBarBehavior.floating,
         ),
       );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Lỗi lưu ghi chú: $e')));
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final sample = widget.sample;
-    final confidencePercent = (sample.confidence * 100).toStringAsFixed(1);
-    final hasGps = sample.latitude != null && sample.longitude != null;
+    final rockType = (sample['rock_type'] ?? 'Unknown').toString();
+    final conf = (((sample['confidence'] ?? 0.0) as num) * 100).toStringAsFixed(
+      1,
+    );
+    final rawLat = sample['latitude'] as num?;
+    final rawLng = sample['longitude'] as num?;
+    final hasGps = rawLat != null && rawLng != null;
+    final needsReview = sample['needs_lab_review'] == true;
+    final imageUrl = sample['image_url'] as String?;
 
     return Scaffold(
-      appBar: AppBar(title: Text('Chi tiết mẫu: ${sample.rockType}')),
+      appBar: AppBar(title: Text('Chi tiết: $rockType')),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isWide = constraints.maxWidth >= 700;
 
           final imageWidget = ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: (sample.imageUrl != null && sample.imageUrl!.isNotEmpty)
+            child: (imageUrl != null && imageUrl.isNotEmpty)
                 ? Image.network(
-                    sample.imageUrl!,
+                    imageUrl,
                     height: 260,
                     width: double.infinity,
                     fit: BoxFit.cover,
@@ -66,7 +111,6 @@ class _SampleDetailScreenState extends State<SampleDetailScreen> {
           final infoAndForm = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Thông tin phân loại chính
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -77,14 +121,14 @@ class _SampleDetailScreenState extends State<SampleDetailScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            sample.rockType,
+                            rockType,
                             style: Theme.of(context).textTheme.headlineSmall,
                           ),
                           Chip(
-                            label: Text('$confidencePercent%'),
-                            backgroundColor: sample.needsLabReview
-                                ? Colors.orange.shade100
-                                : Colors.green.shade100,
+                            label: Text('$conf%'),
+                            backgroundColor: needsReview
+                                ? Colors.red.withValues(alpha: 0.15)
+                                : Colors.green.withValues(alpha: 0.15),
                           ),
                         ],
                       ),
@@ -96,22 +140,21 @@ class _SampleDetailScreenState extends State<SampleDetailScreen> {
                           Expanded(
                             child: Text(
                               hasGps
-                                  ? '${sample.latitude!.toStringAsFixed(5)}, '
-                                        '${sample.longitude!.toStringAsFixed(5)}'
+                                  ? 'GPS: ${rawLat.toStringAsFixed(5)}, ${rawLng.toStringAsFixed(5)}'
                                   : 'Chưa có tọa độ GPS',
                             ),
                           ),
                         ],
                       ),
-                      if (sample.needsLabReview) ...[
+                      if (needsReview) ...[
                         const SizedBox(height: 12),
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Colors.orange.shade50,
+                            color: Colors.orange.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.orange.shade300),
+                            border: Border.all(color: Colors.orange),
                           ),
                           child: const Row(
                             children: [
@@ -123,7 +166,7 @@ class _SampleDetailScreenState extends State<SampleDetailScreen> {
                               Expanded(
                                 child: Text(
                                   'Độ tin cậy thấp hoặc chênh lệch Top-1/Top-2 nhỏ. '
-                                  'Khuyến nghị kiểm tra thêm tại phòng thí nghiệm.',
+                                  'Khuyến nghị gửi mẫu kiểm tra tại phòng thí nghiệm.',
                                 ),
                               ),
                             ],
@@ -135,8 +178,6 @@ class _SampleDetailScreenState extends State<SampleDetailScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-
-              // Biểu mẫu ghi chú thực địa (có xác thực dữ liệu)
               Text(
                 'Ghi chú thực địa',
                 style: Theme.of(context).textTheme.titleMedium,
@@ -151,10 +192,10 @@ class _SampleDetailScreenState extends State<SampleDetailScreen> {
                       controller: _noteController,
                       maxLines: 3,
                       decoration: const InputDecoration(
+                        labelText: 'Nội dung ghi chú',
                         hintText:
                             'Ví dụ: Mẫu đá nằm gần suối, bề mặt phong hóa nhẹ...',
                         border: OutlineInputBorder(),
-                        labelText: 'Nội dung ghi chú',
                       ),
                       validator: (value) {
                         final text = value?.trim() ?? '';
@@ -179,7 +220,6 @@ class _SampleDetailScreenState extends State<SampleDetailScreen> {
                   ],
                 ),
               ),
-
               if (_savedNotes.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Text(

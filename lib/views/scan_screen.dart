@@ -9,7 +9,12 @@ class ScanScreen extends StatelessWidget {
 
   Future<void> _pickImage(BuildContext context, ImageSource source) async {
     final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: source, imageQuality: 85);
+    final pickedFile = await picker.pickImage(
+      source: source,
+      maxWidth: 1024,
+      maxHeight: 1024,
+      imageQuality: 75,
+    );
     if (pickedFile == null || !context.mounted) return;
 
     await context.read<SampleViewModel>().analyzeAndSyncSample(
